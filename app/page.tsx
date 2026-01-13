@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useEffect, useState } from "react"
+import { supabase } from "@/lib/supabase"
 import TaskForm from "@/components/task-form"
 import TaskList from "@/components/task-list"
 import TaskStats from "@/components/task-stats"
@@ -12,41 +13,84 @@ export default function Home() {
   const [selectedCategory, setSelectedCategory] = useState<string>("all")
   const [isLoading, setIsLoading] = useState(true)
 
-  // Load tasks from localStorage
   useEffect(() => {
-    const savedTasks = localStorage.getItem("tasks")
-    if (savedTasks) {
-      try {
-        setTasks(JSON.parse(savedTasks))
-      } catch (e) {
-        console.error("Failed to load tasks:", e)
-      }
-    }
-    setIsLoading(false)
+    fetchTasks()
   }, [])
 
-  // Save tasks to localStorage
-  useEffect(() => {
-    if (!isLoading) {
-      localStorage.setItem("tasks", JSON.stringify(tasks))
-    }
-  }, [tasks, isLoading])
+  async function fetchTasks() {
+    try {
+      setIsLoading(true)
+      const { data, error } = await supabase.from("tasks").select("*").order("createdat", { ascending: false })
 
-  const addTask = (newTask: Omit<Task, "id" | "createdAt">) => {
-    const task: Task = {
-      ...newTask,
-      id: Date.now().toString(),
-      createdAt: new Date().toISOString(),
+      if (error) {
+        console.error("[v0] Supabase error:", error.message, error.details, error.hint)
+        throw error
+      }
+      console.log("[v0] Tasks loaded successfully:", data)
+      setTasks(data || [])
+    } catch (e) {
+      const errorMsg = e instanceof Error ? e.message : String(e)
+      console.error("[v0] Failed to load tasks:", errorMsg)
+    } finally {
+      setIsLoading(false)
     }
-    setTasks([task, ...tasks])
   }
 
-  const updateTask = (id: string, updatedTask: Partial<Task>) => {
-    setTasks(tasks.map((task) => (task.id === id ? { ...task, ...updatedTask } : task)))
+  const addTask = async (newTask: Omit<Task, "id" | "createdat">) => {
+    try {
+      console.log("[v0] Adding task with data:", newTask)
+
+      const taskData: Record<string, any> = {
+        title: newTask.title.trim(),
+        description: newTask.description?.trim() || null,
+        category: newTask.category,
+        completed: false,
+        priority: newTask.priority || null,
+        createdat: new Date().toISOString(),
+        // Will add back after Supabase schema cache refreshes
+      }
+
+      console.log("[v0] Final task data:", taskData)
+
+      const { data, error } = await supabase.from("tasks").insert([taskData]).select()
+
+      if (error) {
+        console.error("[v0] Supabase insert error:", error)
+        throw new Error(error.message || "Failed to insert task")
+      }
+
+      console.log("[v0] Task added successfully:", data)
+      if (data && data.length > 0) {
+        setTasks([data[0], ...tasks])
+      }
+    } catch (e) {
+      const errorMsg = e instanceof Error ? e.message : String(e)
+      console.error("[v0] Failed to add task:", errorMsg)
+    }
   }
 
-  const deleteTask = (id: string) => {
-    setTasks(tasks.filter((task) => task.id !== id))
+  const updateTask = async (id: string, updatedTask: Partial<Task>) => {
+    try {
+      const { error } = await supabase.from("tasks").update(updatedTask).eq("id", id)
+
+      if (error) throw error
+
+      setTasks(tasks.map((task) => (task.id === id ? { ...task, ...updatedTask } : task)))
+    } catch (e) {
+      console.error("Failed to update task:", e)
+    }
+  }
+
+  const deleteTask = async (id: string) => {
+    try {
+      const { error } = await supabase.from("tasks").delete().eq("id", id)
+
+      if (error) throw error
+
+      setTasks(tasks.filter((task) => task.id !== id))
+    } catch (e) {
+      console.error("Failed to delete task:", e)
+    }
   }
 
   const toggleTaskStatus = (id: string) => {
@@ -144,7 +188,13 @@ export default function Home() {
             </div>
 
             {/* Tasks */}
-            {filteredTasks.length > 0 ? (
+            {isLoading ? (
+              <div className="rounded-lg border-2 border-dashed border-border bg-card/50 p-12 text-center backdrop-blur">
+                <div className="text-muted-foreground">
+                  <p className="text-lg font-medium">Loading tugas...</p>
+                </div>
+              </div>
+            ) : filteredTasks.length > 0 ? (
               <TaskList
                 tasks={filteredTasks}
                 onToggleStatus={toggleTaskStatus}

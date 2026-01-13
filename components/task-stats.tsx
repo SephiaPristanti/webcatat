@@ -1,61 +1,58 @@
 "use client"
 
-import type { Task } from "@/types/task"
 import { Card } from "@/components/ui/card"
+import type { Task } from "@/types/task"
 
 interface TaskStatsProps {
   tasks: Task[]
 }
 
 export default function TaskStats({ tasks }: TaskStatsProps) {
-  const completed = tasks.filter((t) => t.completed).length
-  const pending = tasks.length - completed
-  const overdue = tasks.filter((t) => t.deadline && !t.completed && new Date(t.deadline) < new Date()).length
+  const totalTasks = tasks.length
+  const completedTasks = tasks.filter((t) => t.completed).length
+  const pendingTasks = totalTasks - completedTasks
+  const completionRate = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0
 
-  const stats = [
-    {
-      label: "Total",
-      value: tasks.length,
-      icon: "📋",
-      color: "from-blue-500/20 to-blue-500/5 border-blue-200/50 dark:border-blue-900/50",
-    },
-    {
-      label: "Selesai",
-      value: completed,
-      icon: "✓",
-      color: "from-green-500/20 to-green-500/5 border-green-200/50 dark:border-green-900/50",
-    },
-    {
-      label: "Pending",
-      value: pending,
-      icon: "⏱",
-      color: "from-amber-500/20 to-amber-500/5 border-amber-200/50 dark:border-amber-900/50",
-    },
-    {
-      label: "Overdue",
-      value: overdue,
-      icon: "⚠",
-      color: "from-red-500/20 to-red-500/5 border-red-200/50 dark:border-red-900/50",
-    },
-  ]
+  const categoryStats = Array.from(
+    new Map(
+      tasks
+        .reduce(
+          (acc, task) => {
+            const existing = acc.find((item) => item.name === task.category)
+            if (existing) {
+              existing.value++
+            } else {
+              acc.push({ name: task.category, value: 1 })
+            }
+            return acc
+          },
+          [] as { name: string; value: number }[],
+        )
+        .entries(),
+    ).values(),
+  )
 
   return (
-    <div className="grid grid-cols-2 gap-4 mb-8 sm:grid-cols-4">
-      {stats.map((stat, idx) => (
-        <Card
-          key={stat.label}
-          className={`bg-gradient-to-br ${stat.color} p-5 border transition-all duration-300 hover:shadow-lg hover:scale-105 animate-slideIn`}
-          style={{ animationDelay: `${idx * 50}ms` }}
-        >
-          <div className="flex items-start justify-between">
-            <div>
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">{stat.label}</p>
-              <p className="text-3xl font-bold text-foreground mt-2">{stat.value}</p>
-            </div>
-            <span className="text-2xl">{stat.icon}</span>
-          </div>
-        </Card>
-      ))}
+    <div className="grid gap-4 md:grid-cols-4 mb-8 animate-slideIn">
+      <Card className="p-4 bg-gradient-to-br from-blue-500/10 to-blue-500/5 border-blue-200/30">
+        <div className="text-sm font-medium text-muted-foreground">Total Tugas</div>
+        <div className="mt-2 text-3xl font-bold">{totalTasks}</div>
+      </Card>
+
+      <Card className="p-4 bg-gradient-to-br from-green-500/10 to-green-500/5 border-green-200/30">
+        <div className="text-sm font-medium text-muted-foreground">Selesai</div>
+        <div className="mt-2 text-3xl font-bold text-green-600">{completedTasks}</div>
+      </Card>
+
+      <Card className="p-4 bg-gradient-to-br from-yellow-500/10 to-yellow-500/5 border-yellow-200/30">
+        <div className="text-sm font-medium text-muted-foreground">Pending</div>
+        <div className="mt-2 text-3xl font-bold text-yellow-600">{pendingTasks}</div>
+      </Card>
+
+      <Card className="p-4 bg-gradient-to-br from-purple-500/10 to-purple-500/5 border-purple-200/30">
+        <div className="text-sm font-medium text-muted-foreground">Selesai</div>
+        <div className="mt-2 text-3xl font-bold text-purple-600">{completionRate}%</div>
+      </Card>
     </div>
   )
 }

@@ -3,8 +3,8 @@ export interface Task {
   title: string
   description?: string
   category: string
-  priority: "low" | "medium" | "high"
-  deadline?: string
   completed: boolean
-  createdAt: string
+  createdat: string
+  priority?: "low" | "medium" | "high"
+  reminderDate?: string
 }

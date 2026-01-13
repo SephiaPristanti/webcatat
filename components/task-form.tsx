@@ -3,143 +3,122 @@
 import type React from "react"
 
 import { useState } from "react"
-import type { Task } from "@/types/task"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
+import type { Task } from "@/types/task"
 
 interface TaskFormProps {
-  onAddTask: (task: Omit<Task, "id" | "createdAt">) => void
+  onAddTask: (task: Omit<Task, "id" | "createdat">) => void
   categories: string[]
 }
 
 export default function TaskForm({ onAddTask, categories }: TaskFormProps) {
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    category: "",
-    newCategory: "",
-    priority: "medium" as const,
-    deadline: "",
-  })
+  const [title, setTitle] = useState("")
+  const [description, setDescription] = useState("")
+  const [category, setCategory] = useState("")
+  const [priority, setPriority] = useState<"low" | "medium" | "high">("medium")
+  const [reminderDate, setReminderDate] = useState("")
+  const [newCategory, setNewCategory] = useState("")
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.title.trim()) return
+    if (!title.trim()) return
 
-    const category = formData.category || formData.newCategory || "Umum"
-
+    const taskCategory = newCategory.trim() || category || "Umum"
     onAddTask({
-      title: formData.title,
-      description: formData.description,
-      category,
-      priority: formData.priority,
-      deadline: formData.deadline || undefined,
+      title: title.trim(),
+      description: description.trim(),
+      category: taskCategory,
       completed: false,
+      priority,
+      reminderDate: reminderDate || undefined,
     })
 
-    setFormData({
-      title: "",
-      description: "",
-      category: "",
-      newCategory: "",
-      priority: "medium",
-      deadline: "",
-    })
+    setTitle("")
+    setDescription("")
+    setCategory("")
+    setNewCategory("")
+    setPriority("medium")
+    setReminderDate("")
   }
 
   return (
-    <Card className="sticky top-24 glass-effect backdrop-blur-sm border shadow-lg">
-      <CardHeader>
-        <CardTitle className="text-foreground">Tambah Tugas Baru</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-foreground">Judul Tugas</label>
-            <Input
-              type="text"
-              placeholder="Masukkan judul tugas..."
-              value={formData.title}
-              onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-              className="bg-background/50 border-input focus:border-primary focus:ring-primary/20 transition-all duration-300"
-              required
-            />
-          </div>
+    <Card className="sticky top-24 p-6 space-y-4">
+      <h2 className="text-xl font-bold">Tambah Tugas</h2>
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <Input
+            placeholder="Judul tugas..."
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+            className="bg-muted/50"
+          />
+        </div>
 
-          <div>
-            <label className="block text-sm font-semibold mb-2 text-foreground">Deskripsi</label>
-            <Textarea
-              placeholder="Masukkan deskripsi (opsional)..."
-              value={formData.description}
-              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-              className="resize-none bg-background/50 border-input focus:border-primary focus:ring-primary/20 transition-all duration-300"
-              rows={3}
-            />
-          </div>
+        <div>
+          <Textarea
+            placeholder="Deskripsi (opsional)..."
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            className="bg-muted/50 resize-none"
+            rows={3}
+          />
+        </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Kategori</label>
-              <select
-                value={formData.category}
-                onChange={(e) => setFormData({ ...formData, category: e.target.value })}
-                className="w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm focus:border-primary focus:ring-primary/20 transition-all duration-300"
-              >
-                <option value="">Pilih...</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Baru</label>
-              <Input
-                type="text"
-                placeholder="Kategori baru..."
-                value={formData.newCategory}
-                onChange={(e) => setFormData({ ...formData, newCategory: e.target.value })}
-                disabled={!!formData.category}
-                className="bg-background/50 border-input focus:border-primary focus:ring-primary/20 transition-all duration-300 disabled:opacity-50"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Prioritas</label>
-              <select
-                value={formData.priority}
-                onChange={(e) => setFormData({ ...formData, priority: e.target.value as any })}
-                className="w-full rounded-lg border border-input bg-background/50 px-3 py-2 text-sm focus:border-primary focus:ring-primary/20 transition-all duration-300"
-              >
-                <option value="low">Rendah</option>
-                <option value="medium">Sedang</option>
-                <option value="high">Tinggi</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-sm font-semibold mb-2 text-foreground">Deadline</label>
-              <Input
-                type="date"
-                value={formData.deadline}
-                onChange={(e) => setFormData({ ...formData, deadline: e.target.value })}
-                className="bg-background/50 border-input focus:border-primary focus:ring-primary/20 transition-all duration-300"
-              />
-            </div>
-          </div>
-
-          <Button
-            type="submit"
-            className="bg-gradient-to-r from-cyan-500 to-blue-500"
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Kategori</label>
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg bg-muted/50 border border-input text-sm"
           >
-            Tambah Tugas
-          </Button>
-        </form>
-      </CardContent>
+            <option value="">Pilih kategori...</option>
+            {categories.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <Input
+            placeholder="Atau buat kategori baru..."
+            value={newCategory}
+            onChange={(e) => setNewCategory(e.target.value)}
+            className="bg-muted/50"
+          />
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Prioritas</label>
+          <select
+            value={priority}
+            onChange={(e) => setPriority(e.target.value as "low" | "medium" | "high")}
+            className="w-full px-3 py-2 rounded-lg bg-muted/50 border border-input text-sm"
+          >
+            <option value="low">Rendah</option>
+            <option value="medium">Sedang</option>
+            <option value="high">Tinggi</option>
+          </select>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Tanggal Pengingat (opsional)</label>
+          <Input
+            type="date"
+            value={reminderDate}
+            onChange={(e) => setReminderDate(e.target.value)}
+            className="bg-muted/50"
+          />
+        </div>
+
+        <Button type="submit" className="w-full  ">
+          Tambah Tugas
+        </Button>
+      </form>
     </Card>
   )
 }
